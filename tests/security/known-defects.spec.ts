@@ -52,4 +52,28 @@ test.describe('Defeitos conhecidos de segurança', () => {
     test.fail();
     expect(server).not.toMatch(/\d/);
   });
+
+  test('D15: a API deveria recusar os campos que a tela bloqueia para o funcionário', async ({ api, member }) => {
+    const { empNumber, firstName, lastName, employeeId } = member.employee;
+    const path = `pim/employees/${empNumber}/personal-details`;
+    const response = await member.api.put(path, {
+      firstName,
+      middleName: '',
+      lastName,
+      employeeId: `${employeeId}X`,
+      otherId: '',
+      drivingLicenseNo: '',
+      drivingLicenseExpiredDate: null,
+      gender: null,
+      maritalStatus: '',
+      birthday: '1990-01-01',
+      nationalityId: null,
+    });
+    expect([200, 403, 422]).toContain(response.status());
+    const { data } = await (await api.get(path)).json();
+    expect(data.empNumber).toBe(empNumber);
+
+    test.fail();
+    expect({ employeeId: data.employeeId, birthday: data.birthday }).toEqual({ employeeId, birthday: null });
+  });
 });

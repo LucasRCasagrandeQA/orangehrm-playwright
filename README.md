@@ -4,7 +4,7 @@
 
 Suíte de interface e de API com **Playwright** e **TypeScript** para a [demo pública do OrangeHRM](https://opensource-demo.orangehrmlive.com), um sistema de RH de código aberto. Cobre login, funcionários, usuários, permissões, licenças, ponto, reembolso, vagas, recrutamento e segurança, no computador e no celular.
 
-**[Leia o parecer de testes](docs/parecer-de-testes.md)**: conclusão, 14 defeitos com gravidade e correção sugerida, e a lista dos 167 testes.
+**[Leia o parecer de testes](docs/parecer-de-testes.md)**: conclusão, 15 defeitos com gravidade e correção sugerida, e a lista dos 168 testes.
 
 ## Cobertura
 
@@ -28,7 +28,7 @@ Suíte de interface e de API com **Playwright** e **TypeScript** para a [demo p�
 | Segurança: arquivos e conteúdo | SEC20 a SEC24 | [content.spec.ts](tests/security/content.spec.ts) |
 | Segurança: cabeçalhos, cache e erros | SEC25 a SEC29 | [server.spec.ts](tests/security/server.spec.ts) |
 | Celular: login, menu e largura das telas | MOB01 a MOB03 | [mobile.spec.ts](tests/mobile/mobile.spec.ts) |
-| Defeitos conhecidos | D01 a D14 | [interface](tests/ui/known-defects.spec.ts), [API](tests/api/known-defects.spec.ts) e [segurança](tests/security/known-defects.spec.ts) |
+| Defeitos conhecidos | D01 a D15 | [interface](tests/ui/known-defects.spec.ts), [API](tests/api/known-defects.spec.ts) e [segurança](tests/security/known-defects.spec.ts) |
 
 Alguns casos rodam com mais de um dado, por isso há mais testes do que números.
 

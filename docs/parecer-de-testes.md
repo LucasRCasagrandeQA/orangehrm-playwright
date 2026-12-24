@@ -10,16 +10,16 @@
 **Eu recomendaria a publicação, com os defeitos de gravidade média corrigidos na versão seguinte.** Não encontrei defeito de gravidade alta.
 
 - **Funções:** login, funcionários, usuários, licenças, ponto, reembolso, vagas e recrutamento passaram nos cenários principais e na maioria dos de erro.
-- **Segurança:** a proteção da sessão e dos dados de colegas é o ponto forte. As fraquezas estão na regra de senha, nos cabeçalhos do servidor e no cache de anexos.
-- **Padrão que mais se repete:** falta validação no servidor. Datas no futuro passam em quatro cadastros (D01, D02, D08 e D09), e regras que a tela aplica não existem na API (D02, D06 e D07).
+- **Segurança:** a proteção da sessão e dos dados de colegas é o ponto forte. As fraquezas estão nos campos do próprio cadastro (D15), na regra de senha, nos cabeçalhos do servidor e no cache de anexos.
+- **Padrão que mais se repete:** falta validação no servidor. Datas no futuro passam em quatro cadastros (D01, D02, D08 e D09), e regras que a tela aplica não existem na API (D02, D06, D07 e D15).
 
 | Resultado | Testes |
 |---|---|
 | Comportamento correto | 153 |
-| Apontam defeito | 14 |
-| **Total** | **167** |
+| Apontam defeito | 15 |
+| **Total** | **168** |
 
-Na suíte, os 14 testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
+Na suíte, os 15 testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
 
 ## Defeitos
 
@@ -34,6 +34,7 @@ Na suíte, os 14 testes que apontam defeito contam como falha esperada: ela fica
 | D10 | O sistema aceita senha igual ao nome de usuário | Média | Recusar senha que contenha o nome de usuário |
 | D11 | Nenhum cabeçalho impede que outro site abra o sistema em um quadro (clickjacking) | Média | Enviar `frame-ancestors 'self'` na política de conteúdo |
 | D12 | O anexo pessoal é enviado com `Cache-Control: public`, o que permite cópia em cache compartilhado | Média | Enviar `private, no-store` |
+| D15 | Pela API, o funcionário altera o próprio número e a data de nascimento, que a tela bloqueia | Média | Na API, recusar esses campos quando quem envia não é administrador |
 | D05 | A API responde erro 500 quando o estado civil vai como nulo | Baixa | Aceitar nulo ou responder 422 com o nome do campo |
 | D06 | A API aceita vaga com nome repetido, que a tela recusa | Baixa | Repetir na API a validação da tela |
 | D07 | A API aceita vaga com número negativo de posições, que a tela recusa | Baixa | Exigir número maior que zero na API |
@@ -42,7 +43,7 @@ Na suíte, os 14 testes que apontam defeito contam como falha esperada: ela fica
 
 A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verificado na lista de funcionários, e D04 no campo Username do cadastro de usuário. D11 tem o risco reduzido porque o cookie de sessão é `SameSite=Lax`. D14 depende da hospedagem da demo, não do produto.
 
-**Achado em sigilo:** um achado adicional, de gravidade média, não está detalhado nem contado aqui. Ele deve ser comunicado primeiro ao fabricante.
+D15 só atinge o cadastro do próprio usuário: a API recusou a alteração dos dados de um colega (SEC13).
 
 ## Segurança
 
@@ -356,3 +357,4 @@ No teste de recuperação de senha, a demo respondeu com a mesma falha para usu�
 | D12 | O anexo pessoal não deveria ir para cache público | Defeito |
 | D13 | A política de conteúdo não deveria liberar script embutido nem eval | Defeito |
 | D14 | O cabeçalho Server não deveria mostrar a versão | Defeito |
+| D15 | A API deveria recusar os campos que a tela bloqueia para o funcionário | Defeito |
