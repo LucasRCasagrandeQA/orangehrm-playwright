@@ -1,4 +1,5 @@
 import { expect, test } from '../../src/fixtures';
+import { BasePage } from '../../src/pages/base-page';
 
 /**
  * Cada teste descreve o comportamento correto e hoje falha por um defeito do site.
@@ -31,5 +32,35 @@ test.describe('Defeitos conhecidos', () => {
 
     test.fail();
     await expect(page.getByLabel('Username')).toBeVisible({ timeout: 2_000 });
+  });
+
+  test.describe('funcionário', () => {
+    test.use({ storageState: async ({ member }, use) => use(member.session) });
+
+    test('D08: deveria recusar registro de ponto no futuro', async ({ page }) => {
+      const screen = new BasePage(page);
+      await screen.goto('attendance/punchIn');
+      await expect(screen.input('Date')).not.toHaveValue('');
+      await screen.fillDate('Date', '2090-01-15');
+      await page.getByRole('button', { name: 'In', exact: true }).click();
+      await expect(screen.toast.or(screen.error('Date'))).toBeVisible();
+
+      test.fail();
+      await expect(screen.error('Date')).toBeVisible({ timeout: 2_000 });
+    });
+
+    test('D09: deveria recusar despesa com data no futuro', async ({ page, key, member }) => {
+      const screen = new BasePage(page);
+      await screen.goto(`claim/submitClaim/id/${await member.api.createClaim(key)}`);
+      await page.getByRole('button', { name: 'Add' }).first().click();
+      await screen.select('Expense Type', 'Transport');
+      await screen.input('Amount').fill('1');
+      await screen.fillDate('Date', '2090-01-15');
+      await screen.dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(screen.toast.or(screen.error('Date'))).toBeVisible();
+
+      test.fail();
+      await expect(screen.error('Date')).toBeVisible({ timeout: 2_000 });
+    });
   });
 });

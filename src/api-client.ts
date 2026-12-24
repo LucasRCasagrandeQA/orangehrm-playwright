@@ -51,6 +51,67 @@ export class ApiClient {
     return { ...candidate, id: (await response.json()).data.id as number };
   }
 
+  /** Dá dias de licença ao funcionário, no período que contém a data, e devolve o tipo usado. */
+  async grantLeave(empNumber: number, date: string, days: number): Promise<{ id: number; name: string }> {
+    const periods: { startDate: string; endDate: string }[] = (await (await this.get('leave/leave-periods')).json()).data;
+    const period = periods.find(({ startDate, endDate }) => startDate <= date && date <= endDate)!;
+    const type = (await (await this.get('leave/leave-types', { limit: 0 })).json()).data[0];
+    const response = await this.post('leave/leave-entitlements', {
+      empNumber,
+      leaveTypeId: type.id,
+      fromDate: period.startDate,
+      toDate: period.endDate,
+      entitlement: String(days),
+    });
+    expect(response.status(), 'saldo de licença').toBe(200);
+    return type;
+  }
+
+  requestLeave(leaveTypeId: number, fromDate: string, toDate = fromDate) {
+    return this.post('leave/leave-requests', { leaveTypeId, fromDate, toDate, comment: null, duration: { type: 'full_day' } });
+  }
+
+  async createClaim(key: string): Promise<number> {
+    const event = (await (await this.get('claim/events', { limit: 1, status: 'true' })).json()).data[0];
+    const response = await this.post('claim/requests', { claimEventId: event.id, currencyId: 'BRL', remarks: `QA${key}` });
+    expect(response.status(), 'criação do reembolso').toBe(200);
+    return (await response.json()).data.id;
+  }
+
+  async addExpense(claimId: number, amount: number | string) {
+    const type = (await (await this.get('claim/expenses/types', { limit: 1, status: 'true' })).json()).data[0];
+    return this.post(`claim/requests/${claimId}/expenses`, { expenseTypeId: type.id, date: '2026-12-01', amount, note: null });
+  }
+
+  punch(direction: 'in' | 'out', date: string, time: string) {
+    const record = { date, time, note: null, timezoneOffset: '-3', timezoneName: 'America/Sao_Paulo' };
+    return direction === 'in' ? this.post('attendance/records', record) : this.put('attendance/records', record);
+  }
+
+  createJobTitle(key: string) {
+    return this.post('admin/job-titles', { title: `QA${key}`, description: '', specification: null, note: '' });
+  }
+
+  /** Vaga fora do site público de vagas, para não aparecer a visitantes. */
+  createVacancy(key: string, jobTitleId: number, employeeId: number, numOfPositions = 1) {
+    return this.post('recruitment/vacancies', {
+      name: `QA${key}`,
+      jobTitleId,
+      employeeId,
+      numOfPositions,
+      description: '',
+      status: true,
+      isPublished: false,
+    });
+  }
+
+  /** Apaga vaga e cargo que tenham a chave do teste. */
+  async cleanUpJobs(key: string) {
+    for (const path of ['recruitment/vacancies', 'admin/job-titles']) {
+      await this.deleteMatches(path, { limit: 0 }, 'id', key);
+    }
+  }
+
   /** Apaga usuário, funcionário e candidato que tenham a chave do teste. */
   async cleanUp(key: string) {
     const targets: { path: string; params: Record<string, string>; id: string }[] = [
@@ -58,13 +119,15 @@ export class ApiClient {
       { path: 'pim/employees', params: { nameOrId: key }, id: 'empNumber' },
       { path: 'recruitment/candidates', params: { candidateName: key }, id: 'id' },
     ];
-    for (const { path, params, id } of targets) {
-      const found = await this.get(path, params);
-      expect(found.status(), `busca de limpeza em ${path}`).toBe(200);
-      const records: Record<string, unknown>[] = (await found.json()).data;
-      // Confere a chave antes de apagar: a base é compartilhada.
-      const ids = records.filter((record) => JSON.stringify(record).includes(key)).map((record) => record[id] as number);
-      if (ids.length > 0) expect((await this.delete(path, ids)).status(), `limpeza em ${path}`).toBe(200);
-    }
+    for (const { path, params, id } of targets) await this.deleteMatches(path, params, id, key);
+  }
+
+  private async deleteMatches(path: string, params: Record<string, string | number>, id: string, key: string) {
+    const found = await this.get(path, params);
+    expect(found.status(), `busca de limpeza em ${path}`).toBe(200);
+    const records: Record<string, unknown>[] = (await found.json()).data;
+    // Confere a chave antes de apagar: a base é compartilhada.
+    const ids = records.filter((record) => JSON.stringify(record).includes(key)).map((record) => record[id] as number);
+    if (ids.length > 0) expect((await this.delete(path, ids)).status(), `limpeza em ${path}`).toBe(200);
   }
 }

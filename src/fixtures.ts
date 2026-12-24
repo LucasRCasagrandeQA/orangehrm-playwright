@@ -1,4 +1,4 @@
-import { test as base, type Browser, expect } from '@playwright/test';
+import { test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
 import { ApiClient, type Employee } from './api-client';
 import { admin, type Credentials, uniqueKey } from './data';
 import { CandidatePage } from './pages/candidate-page';
@@ -26,6 +26,10 @@ type TestFixtures = {
   employee: Employee;
   /** Usuário comum já cadastrado pela API, ligado a `employee`. */
   user: Credentials;
+  /** Funcionário com sessão própria, para testes que gravam dados dele. */
+  member: { employee: Employee; session: Session; api: ApiClient };
+  /** A mesma chave. No fim, apaga também vagas e cargos. */
+  jobKey: string;
   loginPage: LoginPage;
   employeePage: EmployeePage;
   userPage: UserPage;
@@ -33,17 +37,19 @@ type TestFixtures = {
   candidatePage: CandidatePage;
 };
 
-async function signIn(browser: Browser, baseURL: string, credentials: Credentials) {
-  const context = await browser.newContext({ baseURL, storageState: undefined });
-  const page = await context.newPage();
-  const login = new LoginPage(page);
+/** Entra pelo mesmo formulário da tela, sem abrir o navegador. */
+async function signIn(playwright: PlaywrightWorkerArgs['playwright'], baseURL: string, credentials: Credentials) {
+  // Sem a sessão vazia, o contexto herdaria a do teste e continuaria como Admin.
+  const request = await playwright.request.newContext({ baseURL, storageState: signedOut });
   await expect(async () => {
-    await login.open();
-    await login.signIn(credentials);
-    await page.waitForURL('**/dashboard/index', { timeout: 30_000 });
+    const page = await (await request.get('/web/index.php/auth/login')).text();
+    const token = page.match(/:token="&quot;(.+?)&quot;"/)?.[1] ?? '';
+    expect(token).not.toBe('');
+    const response = await request.post('/web/index.php/auth/validate', { form: { _token: token, ...credentials } });
+    expect(response.url()).toContain('/dashboard/index');
   }, 'abertura da sessão').toPass({ timeout: 80_000 });
-  const state = await context.storageState();
-  await context.close();
+  const state = await request.storageState();
+  await request.dispose();
   return state;
 }
 
@@ -52,7 +58,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   // Uma sessão por worker: o servidor atende em fila as requisições da mesma sessão.
   adminSession: [
-    async ({ browser, siteUrl }, use) => use(await signIn(browser, siteUrl, admin)),
+    async ({ playwright, siteUrl }, use) => use(await signIn(playwright, siteUrl, admin)),
     { scope: 'worker', timeout: 90_000 },
   ],
 
@@ -66,12 +72,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
 
   ess: [
-    async ({ browser, siteUrl, adminApi }, use) => {
+    async ({ playwright, siteUrl, adminApi }, use) => {
       const key = uniqueKey();
       try {
         const employee = await adminApi.createEmployee(key);
         const credentials = await adminApi.createUser(key, employee.empNumber);
-        await use({ employee, session: await signIn(browser, siteUrl, credentials) });
+        await use({ employee, session: await signIn(playwright, siteUrl, credentials) });
       } finally {
         await adminApi.cleanUp(key);
       }
@@ -92,6 +98,18 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   employee: async ({ api, key }, use) => use(await api.createEmployee(key)),
   user: async ({ api, key, employee }, use) => use(await api.createUser(key, employee.empNumber)),
+
+  member: async ({ playwright, siteUrl, employee, user }, use) => {
+    const session = await signIn(playwright, siteUrl, user);
+    const request = await playwright.request.newContext({ baseURL: siteUrl, storageState: session });
+    await use({ employee, session, api: new ApiClient(request) });
+    await request.dispose();
+  },
+
+  jobKey: async ({ adminApi, key }, use) => {
+    await use(key);
+    await adminApi.cleanUpJobs(key);
+  },
 
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
   employeePage: async ({ page }, use) => use(new EmployeePage(page)),

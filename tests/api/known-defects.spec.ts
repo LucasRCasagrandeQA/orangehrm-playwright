@@ -28,4 +28,23 @@ test.describe('Defeitos conhecidos da API', () => {
     test.fail();
     expect(response.status()).not.toBe(500);
   });
+
+  test('D06: deveria recusar vaga com nome repetido, como a tela faz', async ({ api, jobKey, employee }) => {
+    const job = (await (await api.createJobTitle(jobKey)).json()).data;
+    expect((await api.createVacancy(jobKey, job.id, employee.empNumber)).status()).toBe(200);
+    const response = await api.createVacancy(jobKey, job.id, employee.empNumber);
+    expect([200, 422]).toContain(response.status());
+
+    test.fail();
+    expect(response.status()).toBe(422);
+  });
+
+  test('D07: deveria recusar vaga com número negativo de posições, como a tela faz', async ({ api, jobKey, employee }) => {
+    const job = (await (await api.createJobTitle(jobKey)).json()).data;
+    const response = await api.createVacancy(jobKey, job.id, employee.empNumber, -1);
+    expect([200, 422]).toContain(response.status());
+
+    test.fail();
+    expect(response.status()).toBe(422);
+  });
 });

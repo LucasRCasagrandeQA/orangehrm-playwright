@@ -7,17 +7,17 @@
 
 ## Conclusão
 
-As funções testadas funcionam: login, funcionários, usuários, licenças, recrutamento e API passaram nos cenários principais e nos de erro. O controle de acesso também passou: o usuário comum não abriu nenhuma das telas de administração testadas, nem leu dados pessoais de outro funcionário.
+As funções testadas funcionam: login, funcionários, usuários, licenças, ponto, reembolso, vagas, recrutamento e API passaram nos cenários principais e na maioria dos de erro. O controle de acesso também passou: o usuário comum não abriu nenhuma das telas de administração testadas, não leu dados de outro funcionário e não aprovou o próprio pedido de licença ou de reembolso.
 
-Não encontrei defeito de gravidade alta. **Eu recomendaria a publicação**, com a correção dos três defeitos de dados (D01, D02 e D05) e dos dois de acessibilidade (D03 e D04) na versão seguinte.
+Não encontrei defeito de gravidade alta. **Eu recomendaria a publicação**, com a correção dos defeitos na versão seguinte. O padrão que mais se repete é a falta de validação no servidor: datas no futuro passam em quatro cadastros (D01, D02, D08 e D09), e regras que a tela aplica não existem na API (D02, D06 e D07).
 
 | Resultado | Testes |
 |---|---|
-| Comportamento correto | 64 |
-| Apontam defeito | 5 |
-| **Total** | **69** |
+| Comportamento correto | 98 |
+| Apontam defeito | 9 |
+| **Total** | **107** |
 
-Na suíte, os cinco testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
+Na suíte, os nove testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
 
 ## Defeitos
 
@@ -27,6 +27,10 @@ Na suíte, os cinco testes que apontam defeito contam como falha esperada: ela f
 | D02 | A API aceita candidatura com data no futuro, que a tela recusa | Média | Repetir na API a validação da tela |
 | D03 | Os botões de editar e excluir da lista não têm nome para leitor de tela | Média | Adicionar `aria-label` a cada botão |
 | D04 | O rótulo não está ligado ao campo: o leitor de tela não anuncia o que preencher | Média | Ligar `label` e `input` com `for` e `id` |
+| D08 | O ponto aceita entrada com data no futuro | Média | Recusar data e hora posteriores às atuais |
+| D09 | O reembolso aceita despesa com data no futuro | Média | Recusar data posterior ao dia atual |
+| D06 | A API aceita vaga com nome repetido, que a tela recusa | Baixa | Repetir na API a validação da tela |
+| D07 | A API aceita vaga com número negativo de posições, que a tela recusa | Baixa | Exigir número maior que zero na API |
 | D05 | A API responde erro 500 quando o estado civil vai como nulo | Baixa | Aceitar nulo ou responder 422 com o nome do campo |
 
 A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verificado na lista de funcionários, e D04 no campo Username do cadastro de usuário.
@@ -34,7 +38,7 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 ## Limites deste parecer
 
 - A demo é compartilhada, e outras pessoas alteram os dados durante os testes.
-- Os testes cobrem parte do sistema. Desempenho, relatórios, ponto, avaliação e reembolso ficaram de fora.
+- Os testes cobrem parte do sistema. Desempenho sob carga, relatórios, folha de horas, avaliação de desempenho e manutenção ficaram de fora.
 - Só o Chromium foi usado, em computador e no perfil de celular.
 
 ## Todos os testes executados
@@ -95,7 +99,17 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | PER04 | A API entrega só os dados pessoais do próprio usuário | Correto |
 | PER05 | A API nega o cadastro de funcionário | Correto |
 
-### Licenças
+### Minhas informações e senha
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| INF01 | Funcionário cadastra contato de emergência | Correto |
+| INF02 | Contato de emergência exige nome, parentesco e um telefone válido | Correto |
+| INF03 | Funcionário não altera o próprio número nem o nascimento | Correto |
+| INF04 | Troca a senha, encerra a sessão e entra com a nova | Correto |
+| INF05 | Recusa a troca com senha atual incorreta | Correto |
+
+### Lista de licenças
 
 | Nº | Cenário | Resultado |
 |---|---|---|
@@ -103,6 +117,38 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | LEA02 | Recusa data em formato inválido | Correto |
 | LEA03 | Exige ao menos um status | Correto |
 | LEA04 | Funcionário novo não tem licenças | Correto |
+
+### Pedido de licença
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| PED01 | Pede licença e o pedido fica pendente | Correto |
+| PED02 | Exige tipo e datas | Correto |
+| PED03 | Sem saldo, avisa que não há licença disponível | Correto |
+| PED04 | Administrador aprova e o funcionário vê a licença agendada | Correto |
+
+### Reembolso
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| REE01 | Cria pedido, lança despesa e envia | Correto |
+| REE02 | A despesa exige tipo, data e valor | Correto |
+
+### Ponto
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| PON01 | Registra entrada e saída | Correto |
+
+### Cargos e vagas
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| VAG01 | Cadastra cargo | Correto |
+| VAG02 | Recusa cargo repetido | Correto |
+| VAG03 | Cadastra vaga | Correto |
+| VAG04 | A tela recusa vaga repetida e número negativo de posições | Correto |
+| VAG05 | Candidato passa para a lista curta | Correto |
 
 ### Recrutamento
 
@@ -114,7 +160,27 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | REC04 | Recusa candidatura com data no futuro | Correto |
 | REC05 | Busca e exclui candidato | Correto |
 
-### API
+### Painel
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| PAI01 | O painel mostra os blocos principais | Correto |
+| PAI02 | A busca do menu filtra os módulos | Correto |
+| PAI03 | A janela Sobre mostra empresa e versão | Correto |
+
+### Diretório
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| DIR01 | O diretório encontra o funcionário pelo nome | Correto |
+
+### Mural
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| MUR01 | Publica no mural, e só o autor pode editar ou apagar | Correto |
+
+### API: cadastro e validação
 
 | Nº | Cenário | Resultado |
 |---|---|---|
@@ -132,6 +198,23 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | API08 | Recusa candidato com email inválido | Correto |
 | API08 | Recusa candidato com contactNumber inválido | Correto |
 | API09 | Recusa período de licença invertido | Correto |
+
+### API: regras de negócio e acesso
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| REG01 | Licença repetida, acima do saldo ou em dia sem trabalho é recusada | Correto |
+| REG02 | Funcionário não aprova a própria licença | Correto |
+| REG03 | Despesa com valor -5 é recusada | Correto |
+| REG03 | Despesa com valor 0 é recusada | Correto |
+| REG03 | Despesa com valor abc é recusada | Correto |
+| REG04 | Funcionário não aprova o próprio reembolso nem altera depois de enviar | Correto |
+| REG05 | Ponto recusa entrada dupla, saída antes da entrada e sobreposição | Correto |
+| REG06 | Anexo aceita texto e recusa executável | Correto |
+| REG07 | Funcionário não altera o próprio cargo | Correto |
+| REG08 | Candidato não pula etapas e a recusa fica no histórico | Correto |
+| REG09 | Contatos e anexos são negados | Correto |
+| REG10 | Reembolso e licença são negados | Correto |
 
 ### Celular
 
@@ -152,3 +235,7 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | D03 | Os botões de editar e excluir deveriam ter nome acessível | Defeito |
 | D04 | O rótulo deveria estar ligado ao campo | Defeito |
 | D05 | Estado civil nulo não deveria causar erro interno | Defeito |
+| D06 | Deveria recusar vaga com nome repetido, como a tela faz | Defeito |
+| D07 | Deveria recusar vaga com número negativo de posições, como a tela faz | Defeito |
+| D08 | Deveria recusar registro de ponto no futuro | Defeito |
+| D09 | Deveria recusar despesa com data no futuro | Defeito |
