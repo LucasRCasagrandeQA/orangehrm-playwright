@@ -10,7 +10,7 @@
 - Nenhum teste altera o usuário Admin nem registros de terceiros.
 - Nenhum teste depende de quantidade ou de registro que já existia.
 - Só entra como defeito o que foi reproduzido por um teste.
-- Fora do escopo: carga e invasão.
+- Segurança é testada só com contas e registros próprios. Fora do escopo: carga e invasão.
 
 ## Caminhos avaliados
 
@@ -27,4 +27,4 @@
 | `src/api-client.ts` | Preparo, consulta e limpeza de dados pela API |
 | `src/fixtures.ts` | Sessões, chave única e páginas prontas para o teste |
 | `src/pages` | Page Objects |
-| `tests/ui`, `tests/api`, `tests/mobile` | Testes, um projeto do Playwright para cada pasta |
+| `tests/ui`, `tests/api`, `tests/security`, `tests/mobile` | Testes, um projeto do Playwright para cada pasta |

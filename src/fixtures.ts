@@ -1,4 +1,4 @@
-import { test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
+import { type APIRequestContext, test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
 import { ApiClient, type Employee } from './api-client';
 import { admin, type Credentials, uniqueKey } from './data';
 import { CandidatePage } from './pages/candidate-page';
@@ -28,6 +28,10 @@ type TestFixtures = {
   user: Credentials;
   /** Funcionário com sessão própria, para testes que gravam dados dele. */
   member: { employee: Employee; session: Session; api: ApiClient };
+  /** Abre uma sessão nova e independente para o usuário. */
+  enter: (credentials: Credentials) => Promise<APIRequestContext>;
+  /** Requisições sem sessão nenhuma. */
+  visitor: APIRequestContext;
   /** A mesma chave. No fim, apaga também vagas e cargos. */
   jobKey: string;
   loginPage: LoginPage;
@@ -103,6 +107,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const session = await signIn(playwright, siteUrl, user);
     const request = await playwright.request.newContext({ baseURL: siteUrl, storageState: session });
     await use({ employee, session, api: new ApiClient(request) });
+    await request.dispose();
+  },
+
+  enter: async ({ playwright, siteUrl }, use) => {
+    const opened: APIRequestContext[] = [];
+    await use(async (credentials) => {
+      const storageState = await signIn(playwright, siteUrl, credentials);
+      opened.push(await playwright.request.newContext({ baseURL: siteUrl, storageState }));
+      return opened.at(-1)!;
+    });
+    for (const request of opened) await request.dispose();
+  },
+
+  visitor: async ({ playwright, siteUrl }, use) => {
+    const request = await playwright.request.newContext({ baseURL: siteUrl, storageState: signedOut });
+    await use(request);
     await request.dispose();
   },
 

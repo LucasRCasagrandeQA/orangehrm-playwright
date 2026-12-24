@@ -51,19 +51,26 @@ export class ApiClient {
     return { ...candidate, id: (await response.json()).data.id as number };
   }
 
-  /** Dá dias de licença ao funcionário, no período que contém a data, e devolve o tipo usado. */
+  /**
+   * Dá dias de licença ao funcionário e devolve o tipo usado. O saldo vale no período que contém a data e no atual:
+   * a tela só oferece tipos com saldo no período atual, e no fim do ano a data já cai no seguinte.
+   */
   async grantLeave(empNumber: number, date: string, days: number): Promise<{ id: number; name: string }> {
-    const periods: { startDate: string; endDate: string }[] = (await (await this.get('leave/leave-periods')).json()).data;
-    const period = periods.find(({ startDate, endDate }) => startDate <= date && date <= endDate)!;
+    type Period = { startDate: string; endDate: string };
+    const { data, meta } = await (await this.get('leave/leave-periods')).json();
+    const target = (data as Period[]).find(({ startDate, endDate }) => startDate <= date && date <= endDate)!;
+    const current: Period = meta.currentLeavePeriod;
     const type = (await (await this.get('leave/leave-types', { limit: 0 })).json()).data[0];
-    const response = await this.post('leave/leave-entitlements', {
-      empNumber,
-      leaveTypeId: type.id,
-      fromDate: period.startDate,
-      toDate: period.endDate,
-      entitlement: String(days),
-    });
-    expect(response.status(), 'saldo de licença').toBe(200);
+    for (const period of target.startDate === current.startDate ? [target] : [current, target]) {
+      const response = await this.post('leave/leave-entitlements', {
+        empNumber,
+        leaveTypeId: type.id,
+        fromDate: period.startDate,
+        toDate: period.endDate,
+        entitlement: String(days),
+      });
+      expect(response.status(), 'saldo de licença').toBe(200);
+    }
     return type;
   }
 
@@ -81,6 +88,17 @@ export class ApiClient {
   async addExpense(claimId: number, amount: number | string) {
     const type = (await (await this.get('claim/expenses/types', { limit: 1, status: 'true' })).json()).data[0];
     return this.post(`claim/requests/${claimId}/expenses`, { expenseTypeId: type.id, date: '2026-12-01', amount, note: null });
+  }
+
+  attach(empNumber: number, name: string, type: string, content = 'teste') {
+    return this.post(`pim/employees/${empNumber}/screen/personal/attachments`, {
+      attachment: { name, type, size: content.length, base64: Buffer.from(content).toString('base64') },
+      description: null,
+    });
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.put('pim/update-password', { currentPassword, newPassword });
   }
 
   punch(direction: 'in' | 'out', date: string, time: string) {

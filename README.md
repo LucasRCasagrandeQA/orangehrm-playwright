@@ -2,9 +2,9 @@
 
 [![Testes](https://github.com/LucasRCasagrandeQA/orangehrm-playwright/actions/workflows/tests.yml/badge.svg)](https://github.com/LucasRCasagrandeQA/orangehrm-playwright/actions/workflows/tests.yml)
 
-Suíte de interface e de API com **Playwright** e **TypeScript** para a [demo pública do OrangeHRM](https://opensource-demo.orangehrmlive.com), um sistema de RH de código aberto. Cobre login, funcionários, usuários, permissões, licenças, ponto, reembolso, vagas e recrutamento, no computador e no celular.
+Suíte de interface e de API com **Playwright** e **TypeScript** para a [demo pública do OrangeHRM](https://opensource-demo.orangehrmlive.com), um sistema de RH de código aberto. Cobre login, funcionários, usuários, permissões, licenças, ponto, reembolso, vagas, recrutamento e segurança, no computador e no celular.
 
-**[Leia o parecer de testes](docs/parecer-de-testes.md)**: conclusão, 9 defeitos com gravidade e correção sugerida, e a lista dos 107 testes.
+**[Leia o parecer de testes](docs/parecer-de-testes.md)**: conclusão, 14 defeitos com gravidade e correção sugerida, e a lista dos 167 testes.
 
 ## Cobertura
 
@@ -23,8 +23,12 @@ Suíte de interface e de API com **Playwright** e **TypeScript** para a [demo p�
 | Recrutamento: candidatos | REC01 a REC05 | [recruitment.spec.ts](tests/ui/recruitment.spec.ts) |
 | API: sessão, cadastro, validação e paginação | API01 a API09 | [api.spec.ts](tests/api/api.spec.ts) |
 | API: regras de negócio e acesso a dados de terceiros | REG01 a REG10 | [rules.spec.ts](tests/api/rules.spec.ts) |
+| Segurança: sessão e login | SEC01 a SEC11 | [session.spec.ts](tests/security/session.spec.ts) |
+| Segurança: controle de acesso | SEC12 a SEC19 | [access.spec.ts](tests/security/access.spec.ts) |
+| Segurança: arquivos e conteúdo | SEC20 a SEC24 | [content.spec.ts](tests/security/content.spec.ts) |
+| Segurança: cabeçalhos, cache e erros | SEC25 a SEC29 | [server.spec.ts](tests/security/server.spec.ts) |
 | Celular: login, menu e largura das telas | MOB01 a MOB03 | [mobile.spec.ts](tests/mobile/mobile.spec.ts) |
-| Defeitos conhecidos | D01 a D09 | [interface](tests/ui/known-defects.spec.ts) e [API](tests/api/known-defects.spec.ts) |
+| Defeitos conhecidos | D01 a D14 | [interface](tests/ui/known-defects.spec.ts), [API](tests/api/known-defects.spec.ts) e [segurança](tests/security/known-defects.spec.ts) |
 
 Alguns casos rodam com mais de um dado, por isso há mais testes do que números.
 
@@ -42,6 +46,7 @@ npm test
 |---|---|
 | `npm run test:ui` | só os testes de interface |
 | `npm run test:api` | só os testes de API |
+| `npm run test:security` | só os testes de segurança |
 | `npm run test:mobile` | só os testes no perfil de celular |
 | `npm run report` | abre o relatório HTML da última execução |
 | `npm run typecheck` | confere os tipos |
@@ -57,6 +62,7 @@ No GitHub Actions a suíte roda a cada push, e o relatório HTML fica anexado à
 - **Data no formato do momento:** o formato é uma configuração que qualquer administrador da demo pode mudar. O teste lê o formato no próprio campo.
 - **Sem espera fixa:** as listas esperam a resposta da API antes e depois da pesquisa.
 - **Defeitos conhecidos:** o teste descreve o comportamento correto e usa `test.fail()` só na verificação final. A suíte continua verde e avisa quando o site corrigir o defeito.
+- **Segurança sem invasão:** os testes usam só contas e registros próprios, sem força bruta, varredura, injeção ou script ativo.
 - **Diagnóstico:** trace e captura de tela são guardados quando um teste falha.
 - **Credencial:** `Admin` / `admin123` é pública e aparece na tela de login da demo.
 

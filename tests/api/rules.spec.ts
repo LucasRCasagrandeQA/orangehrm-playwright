@@ -57,14 +57,9 @@ test.describe('Regras de negócio pela API', () => {
   });
 
   test('REG06: anexo aceita texto e recusa executável', async ({ member }) => {
-    const attach = (name: string, type: string, content: string) =>
-      member.api.post(`pim/employees/${member.employee.empNumber}/screen/personal/attachments`, {
-        attachment: { name, type, size: content.length, base64: Buffer.from(content).toString('base64') },
-        description: null,
-      });
-
-    expect((await attach('qa.txt', 'text/plain', 'teste')).status()).toBe(200);
-    expect((await attach('qa.exe', 'application/x-msdownload', 'MZ')).status()).toBe(422);
+    const { empNumber } = member.employee;
+    expect((await member.api.attach(empNumber, 'qa.txt', 'text/plain', 'teste')).status()).toBe(200);
+    expect((await member.api.attach(empNumber, 'qa.exe', 'application/x-msdownload', 'MZ')).status()).toBe(422);
   });
 
   test('REG07: funcionário não altera o próprio cargo', async ({ member }) => {

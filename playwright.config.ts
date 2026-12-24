@@ -19,6 +19,7 @@ export default defineConfig({
   projects: [
     { name: 'api', testDir: './tests/api' },
     { name: 'ui', testDir: './tests/ui', use: { ...devices['Desktop Chrome'] } },
+    { name: 'security', testDir: './tests/security', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', testDir: './tests/mobile', use: { ...devices['Pixel 7'] } },
   ],
 });

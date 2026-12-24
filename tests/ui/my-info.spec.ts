@@ -31,7 +31,7 @@ test.describe('Minhas informações e senha', () => {
     await expect(screen.error('Home Telephone')).toHaveText('Allows numbers and only + - / ( )');
   });
 
-  test('INF03: funcionário não altera o próprio número nem o nascimento', async ({ employeePage, member }) => {
+  test('INF03: a tela bloqueia o número e o nascimento para o funcionário', async ({ employeePage, member }) => {
     await employeePage.openDetails(member.employee.empNumber);
 
     await expect(employeePage.input('Employee Id')).toBeDisabled();

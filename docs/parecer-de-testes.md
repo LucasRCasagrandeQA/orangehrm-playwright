@@ -7,17 +7,19 @@
 
 ## Conclusão
 
-As funções testadas funcionam: login, funcionários, usuários, licenças, ponto, reembolso, vagas, recrutamento e API passaram nos cenários principais e na maioria dos de erro. O controle de acesso também passou: o usuário comum não abriu nenhuma das telas de administração testadas, não leu dados de outro funcionário e não aprovou o próprio pedido de licença ou de reembolso.
+**Eu recomendaria a publicação, com os defeitos de gravidade média corrigidos na versão seguinte.** Não encontrei defeito de gravidade alta.
 
-Não encontrei defeito de gravidade alta. **Eu recomendaria a publicação**, com a correção dos defeitos na versão seguinte. O padrão que mais se repete é a falta de validação no servidor: datas no futuro passam em quatro cadastros (D01, D02, D08 e D09), e regras que a tela aplica não existem na API (D02, D06 e D07).
+- **Funções:** login, funcionários, usuários, licenças, ponto, reembolso, vagas e recrutamento passaram nos cenários principais e na maioria dos de erro.
+- **Segurança:** a proteção da sessão e dos dados de colegas é o ponto forte. As fraquezas estão na regra de senha, nos cabeçalhos do servidor e no cache de anexos.
+- **Padrão que mais se repete:** falta validação no servidor. Datas no futuro passam em quatro cadastros (D01, D02, D08 e D09), e regras que a tela aplica não existem na API (D02, D06 e D07).
 
 | Resultado | Testes |
 |---|---|
-| Comportamento correto | 98 |
-| Apontam defeito | 9 |
-| **Total** | **107** |
+| Comportamento correto | 153 |
+| Apontam defeito | 14 |
+| **Total** | **167** |
 
-Na suíte, os nove testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
+Na suíte, os 14 testes que apontam defeito contam como falha esperada: ela fica verde e avisa quando o site corrigir o problema.
 
 ## Defeitos
 
@@ -29,17 +31,67 @@ Na suíte, os nove testes que apontam defeito contam como falha esperada: ela fi
 | D04 | O rótulo não está ligado ao campo: o leitor de tela não anuncia o que preencher | Média | Ligar `label` e `input` com `for` e `id` |
 | D08 | O ponto aceita entrada com data no futuro | Média | Recusar data e hora posteriores às atuais |
 | D09 | O reembolso aceita despesa com data no futuro | Média | Recusar data posterior ao dia atual |
+| D10 | O sistema aceita senha igual ao nome de usuário | Média | Recusar senha que contenha o nome de usuário |
+| D11 | Nenhum cabeçalho impede que outro site abra o sistema em um quadro (clickjacking) | Média | Enviar `frame-ancestors 'self'` na política de conteúdo |
+| D12 | O anexo pessoal é enviado com `Cache-Control: public`, o que permite cópia em cache compartilhado | Média | Enviar `private, no-store` |
+| D05 | A API responde erro 500 quando o estado civil vai como nulo | Baixa | Aceitar nulo ou responder 422 com o nome do campo |
 | D06 | A API aceita vaga com nome repetido, que a tela recusa | Baixa | Repetir na API a validação da tela |
 | D07 | A API aceita vaga com número negativo de posições, que a tela recusa | Baixa | Exigir número maior que zero na API |
-| D05 | A API responde erro 500 quando o estado civil vai como nulo | Baixa | Aceitar nulo ou responder 422 com o nome do campo |
+| D13 | A política de conteúdo libera script embutido e `eval`, o que enfraquece a defesa contra XSS | Baixa | Remover `unsafe-inline` e `unsafe-eval`, com nonce nos scripts |
+| D14 | O cabeçalho `Server` mostra o programa e a versão do servidor | Baixa | Ocultar a versão |
 
-A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verificado na lista de funcionários, e D04 no campo Username do cadastro de usuário.
+A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verificado na lista de funcionários, e D04 no campo Username do cadastro de usuário. D11 tem o risco reduzido porque o cookie de sessão é `SameSite=Lax`. D14 depende da hospedagem da demo, não do produto.
+
+**Achado em sigilo:** um achado adicional, de gravidade média, não está detalhado nem contado aqui. Ele deve ser comunicado primeiro ao fabricante.
+
+## Segurança
+
+### O que está correto
+
+- **Sessão:** o cookie é `HttpOnly`, `Secure` e `SameSite=Lax`. O identificador muda no login, e o antigo deixa de valer.
+- **Encerramento:** sair, trocar a senha, desativar ou excluir o usuário encerra as sessões abertas. Voltar no navegador depois de sair não mostra dados.
+- **Login:** exige token contra CSRF, não aceita GET e responde igual para senha errada e usuário inexistente.
+- **Dados de colegas:** o funcionário comum não leu nenhuma das dez seções testadas da ficha de um colega, nem os anexos, reembolsos e licenças.
+- **Privilégios:** o funcionário comum não se promoveu a administrador, não excluiu registros e não deu saldo de licença nem salário a si mesmo.
+- **Arquivos:** HTML, SVG, PHP e executável são recusados, mesmo com o tipo disfarçado. Anexo é baixado, nunca aberto como página.
+- **Conteúdo:** HTML gravado em nome, contato e cargo aparece como texto.
+- **Erros:** as respostas de erro testadas não mostram detalhes internos.
+
+### Como foi testado
+
+Os testes usam só contas e registros fictícios criados pela própria suíte. Esta **não é uma invasão autorizada (pentest)**: não houve força bruta, varredura, injeção de SQL, script ativo nem carga. A ausência de defeito nesses pontos não foi avaliada.
+
+No teste de recuperação de senha, a demo respondeu com a mesma falha para usuário existente e inexistente. O envio do e-mail em si não foi avaliado.
 
 ## Limites deste parecer
 
-- A demo é compartilhada, e outras pessoas alteram os dados durante os testes.
-- Os testes cobrem parte do sistema. Desempenho sob carga, relatórios, folha de horas, avaliação de desempenho e manutenção ficaram de fora.
+- A demo é compartilhada e restaurada de tempos em tempos. Outras pessoas alteram os dados durante os testes.
+- Desempenho sob carga, relatórios, folha de horas, avaliação de desempenho e rotinas de manutenção ficaram de fora.
 - Só o Chromium foi usado, em computador e no perfil de celular.
+
+## Resumo por área
+
+| Área | Testes corretos |
+|---|---|
+| Login | 8 |
+| Funcionários | 11 |
+| Usuários do sistema | 8 |
+| Permissões do usuário comum (ESS) | 9 |
+| Minhas informações e senha | 5 |
+| Lista de licenças | 4 |
+| Pedido de licença | 4 |
+| Reembolso | 2 |
+| Ponto | 1 |
+| Cargos e vagas | 5 |
+| Recrutamento | 5 |
+| Painel | 3 |
+| Diretório | 1 |
+| Mural | 1 |
+| API: cadastro e validação | 14 |
+| API: regras de negócio e acesso | 12 |
+| Segurança | 55 |
+| Celular | 5 |
+| **Total** | **153** |
 
 ## Todos os testes executados
 
@@ -105,7 +157,7 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 |---|---|---|
 | INF01 | Funcionário cadastra contato de emergência | Correto |
 | INF02 | Contato de emergência exige nome, parentesco e um telefone válido | Correto |
-| INF03 | Funcionário não altera o próprio número nem o nascimento | Correto |
+| INF03 | A tela bloqueia o número e o nascimento para o funcionário | Correto |
 | INF04 | Troca a senha, encerra a sessão e entra com a nova | Correto |
 | INF05 | Recusa a troca com senha atual incorreta | Correto |
 
@@ -216,6 +268,66 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | REG09 | Contatos e anexos são negados | Correto |
 | REG10 | Reembolso e licença são negados | Correto |
 
+### Segurança
+
+| Nº | Cenário | Resultado |
+|---|---|---|
+| SEC01 | O cookie de sessão é HttpOnly, Secure e SameSite | Correto |
+| SEC02 | O identificador da sessão muda no login e o antigo não vale | Correto |
+| SEC03 | Recusa login sem token contra CSRF, mesmo com a senha certa | Correto |
+| SEC03 | Recusa login com token inválido contra CSRF, mesmo com a senha certa | Correto |
+| SEC04 | Não aceita login por GET, que deixaria a senha no endereço | Correto |
+| SEC05 | Trocar a senha encerra as outras sessões do usuário | Correto |
+| SEC06 | Desativar o usuário encerra a sessão aberta | Correto |
+| SEC06 | Excluir o usuário encerra a sessão aberta | Correto |
+| SEC07 | A API só troca a senha com a atual correta e uma nova forte | Correto |
+| SEC08 | A recuperação de senha não revela se o usuário existe | Correto |
+| SEC09 | A senha fica oculta e não aparece no endereço | Correto |
+| SEC10 | Voltar no navegador depois de sair não mostra dados | Correto |
+| SEC11 | HTML digitado no usuário não vira elemento na tela de login | Correto |
+| SEC12 | Não lê personal-details de um colega | Correto |
+| SEC12 | Não lê emergency-contacts de um colega | Correto |
+| SEC12 | Não lê dependents de um colega | Correto |
+| SEC12 | Não lê immigrations de um colega | Correto |
+| SEC12 | Não lê job-details de um colega | Correto |
+| SEC12 | Não lê salary-components de um colega | Correto |
+| SEC12 | Não lê memberships de um colega | Correto |
+| SEC12 | Não lê supervisors de um colega | Correto |
+| SEC12 | Não lê educations de um colega | Correto |
+| SEC12 | Não lê skills de um colega | Correto |
+| SEC13 | Não altera os dados de um colega | Correto |
+| SEC14 | Não se promove a administrador nem cria um | Correto |
+| SEC15 | Não exclui funcionário nem usuário | Correto |
+| SEC16 | Não dá saldo de licença nem salário a si mesmo | Correto |
+| SEC17 | A API nega admin/email-configuration | Correto |
+| SEC17 | A API nega admin/ldap-config | Correto |
+| SEC17 | A API nega admin/oauth-clients | Correto |
+| SEC17 | A API nega admin/modules | Correto |
+| SEC17 | A API nega leave/employees/leave-requests | Correto |
+| SEC17 | A API nega claim/employees/requests | Correto |
+| SEC17 | A API nega time/employees/timesheets/list | Correto |
+| SEC18 | A tela admin/listMailConfiguration é negada | Correto |
+| SEC18 | A tela admin/registerOAuthClient é negada | Correto |
+| SEC18 | A tela maintenance/purgeEmployee é negada | Correto |
+| SEC18 | A tela maintenance/accessEmployeeData é negada | Correto |
+| SEC18 | A tela leave/addLeaveEntitlement é negada | Correto |
+| SEC18 | A tela pim/definePredefinedReport é negada | Correto |
+| SEC18 | A tela time/viewEmployeeTimesheet é negada | Correto |
+| SEC19 | A manutenção pede a senha de novo até para o administrador | Correto |
+| SEC20 | Só o dono baixa o anexo | Correto |
+| SEC21 | O anexo é baixado, nunca aberto como página | Correto |
+| SEC22 | Recusa anexo qa.html enviado como text/html | Correto |
+| SEC22 | Recusa anexo qa.svg enviado como image/svg+xml | Correto |
+| SEC22 | Recusa anexo qa.php enviado como text/plain | Correto |
+| SEC22 | Recusa anexo qa.exe enviado como text/plain | Correto |
+| SEC23 | A foto do funcionário exige sessão | Correto |
+| SEC24 | HTML gravado em contato e em cargo aparece como texto | Correto |
+| SEC25 | Exige HTTPS por pelo menos um ano e bloqueia adivinhação de tipo | Correto |
+| SEC26 | Dados pessoais não ficam em cache compartilhado | Correto |
+| SEC27 | A API não libera leitura para outro site | Correto |
+| SEC28 | Erros não revelam detalhes internos | Correto |
+| SEC29 | A API recusa sessão inventada | Correto |
+
 ### Celular
 
 | Nº | Cenário | Resultado |
@@ -239,3 +351,8 @@ A gravidade é a minha avaliação para o uso em uma empresa real. D03 foi verif
 | D07 | Deveria recusar vaga com número negativo de posições, como a tela faz | Defeito |
 | D08 | Deveria recusar registro de ponto no futuro | Defeito |
 | D09 | Deveria recusar despesa com data no futuro | Defeito |
+| D10 | Deveria recusar senha igual ao nome de usuário | Defeito |
+| D11 | Deveria impedir que outro site abra o sistema em um quadro | Defeito |
+| D12 | O anexo pessoal não deveria ir para cache público | Defeito |
+| D13 | A política de conteúdo não deveria liberar script embutido nem eval | Defeito |
+| D14 | O cabeçalho Server não deveria mostrar a versão | Defeito |
